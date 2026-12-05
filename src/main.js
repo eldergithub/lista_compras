@@ -5,12 +5,13 @@ import '@fontsource/atkinson-hyperlegible/latin-700.css';
 import '@fontsource/bricolage-grotesque/latin-600.css';
 import '@fontsource/bricolage-grotesque/latin-800.css';
 import './styles.css';
-import { CATEGORIAS, UNIDADES, PASSO, TIPOS, CATEGORIAS_POR_TIPO } from './core/categorias.js';
+import { CATEGORIAS, UNIDADES, PASSO, TIPOS, CATEGORIAS_POR_TIPO, CATEGORIAS_ESCOLARES, categoriaNoTipo } from './core/categorias.js';
+import { lerListaEscolar, nomeDaListaEscolar, textoDoPdfParaLista } from './core/escolar.js';
 import {
   criarItem, semDuzia, formatarNumero, formatarQtd, categoriasEmUso, juntar, adicionarItens, LISTA_INICIAL,
 } from './core/lista.js';
 import { paraTexto, lerTexto, lerEntrada, separarItens, lerPedaco } from './core/texto.js';
-import { ultimaLeitura, lerConfigIA, salvarConfigIA, normalizarUrl, testarIA, lerListaDaFoto, lerCorredoresDaFoto, organizarDitado, acharCorredores } from './ia.js';
+import { ultimaLeitura, lerConfigIA, salvarConfigIA, normalizarUrl, testarIA, lerListaDaFoto, lerCorredoresDaFoto, organizarDitado, acharCorredores, organizarListaEscolar, prepararFoto } from './ia.js';
 import { aprenderDaIA, semCorredor, corredoresParaIA, criarMercado, lerCorredores, juntarCorredores, corredorDoItem, aprender, tirarCorredor, ordenarPorCorredor, ordenarCorredores } from './core/mercados.js';
 import { montarLink, montarLinkDeComplemento, decodificarLista, codigoDoEndereco, codigoDeRetorno, codigoDeComplemento, montarLinkDeRetorno } from './core/link.js';
 import { complementar, novosDesdeOEnvio, marcarComoEnviados, textoDoComplemento, listaDoTextoDeComplemento } from './core/complemento.js';
@@ -124,6 +125,7 @@ const ICONES_TIPO = {
   farmacia: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M12 10.5v6M9 13.5h6"/>',
   casa: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
   festa: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1.5-3.5-5-4-5-1.5S10 9 12 9zM12 9c1.5-3.5 5-4 5-1.5S14 9 12 9z"/>',
+  escolar: '<path d="M7 8a5 5 0 0 1 10 0v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V8z"/><path d="M10 3.5h4"/><path d="M9.5 13h5v4h-5z"/>',
   outros: '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/><path d="M8.5 13l2 2 4-4"/>',
 };
 const iconeTipo = (tipo) => `<svg class="icone-tipo tipo-${tipo}" viewBox="0 0 24 24" aria-hidden="true">${ICONES_TIPO[tipo] || ICONES_TIPO.outros}</svg>`;
@@ -484,7 +486,7 @@ function ligarPasso(item, menos, mais, valor, unidade, aoMudar) {
 function paraItens(lidos) {
   return lidos.map((l) => {
     const h = doHistorico(historico, l.nome);
-    const item = criarItem(l.nome, h?.cat || l.cat, l.qtd, l.unDita ? l.un : (h?.un || l.un));
+    const item = criarItem(l.nome, categoriaNoTipo(l.nome, h?.cat || l.cat, lista.tipo), l.qtd, l.unDita ? l.un : (h?.un || l.un));
     if (l.obs) item.obs = l.obs;
     return item;
   });
@@ -627,7 +629,7 @@ function painelEscolher() {
   const cats = CATEGORIAS_POR_TIPO[lista.tipo] || CATEGORIAS_POR_TIPO.outros;
   if (!cats.includes(categoriaDaGrade)) categoriaDaGrade = cats[0];
   const naLista = new Map(itens.map((i) => [i.nome.toLowerCase(), i]));
-  const grade = gradeDaCategoria(historico, categoriaDaGrade);
+  const grade = gradeDaCategoria(historico, categoriaDaGrade, 24, lista.tipo);
   abrirPainel(`<h3>Escolher itens</h3>
     <div class="atalhos-linha">
       <button class="btn" id="eProntas" type="button">Listas prontas</button>
@@ -1420,18 +1422,29 @@ function painelRecebida(novos, origem, meta) {
   // Texto colado ou compartilhado (do Google Lens, de uma foto, do WhatsApp) pode vir com erro de leitura:
   // a pessoa confere e tira o que saiu errado antes de entrar.
   const conferir = origem !== 'link';
-  const escolhidos = new Set(novos.map((_, k) => k));
-  const selecao = () => novos.filter((_, k) => escolhidos.has(k)).map((i) => ({ ...i }));
+  // Lista da escola: vai para uma lista nova dela, agrupada por categoria; o opcional chega desmarcado.
+  const daEscola = origem === 'escola';
+  const escolhidos = new Set(novos.map((_, k) => k).filter((k) => !novos[k].opcional));
+  const opcionais = novos.filter((i) => i.opcional).length;
+  const selecao = () => novos.filter((_, k) => escolhidos.has(k)).map(({ opcional, ...i }) => ({ ...i }));
   const nomes = novos.slice(0, 8).map((i) => esc(i.nome) + (i.qtd != null ? ` <span class="cinza">${formatarQtd(i)}</span>` : '')).join(', ') + (n > 8 ? ` e mais ${n - 8}` : '');
-  abrirPainel(`<h3>${origem === 'link' ? 'Chegou uma lista para você' : `Encontrei ${plural(n, 'item', 'itens')}`}</h3>
+  const chip = (i, k) => `<button type="button" class="chip escolha" data-k="${k}" aria-pressed="${escolhidos.has(k)}">${esc(i.nome)}${i.qtd != null ? ` <span class="cinza">${formatarQtd(i)}</span>` : ''}${i.obs ? ` <span class="cinza">(${esc(i.obs)})</span>` : ''}</button>`;
+  const porCategoria = (lista_) => categoriasEmUso(lista_.map(({ i }) => i)).map((cat) =>
+    `<h4 class="sub">${esc(cat)}</h4><div class="chips modelo">${lista_.filter(({ i }) => i.cat === cat).map(({ i, k }) => chip(i, k)).join('')}</div>`).join('');
+  const comIndice = novos.map((i, k) => ({ i, k }));
+  const chips = daEscola
+    ? porCategoria(comIndice.filter(({ i }) => !i.opcional)) +
+      (opcionais ? `<h4 class="sub opcionais">Opcionais ou só em alguns casos</h4><p class="cinza">Não entram na lista. Toque no que quiser levar.</p><div class="chips modelo">${comIndice.filter(({ i }) => i.opcional).map(({ i, k }) => chip(i, k)).join('')}</div>` : '')
+    : `<div class="chips modelo">${novos.map(chip).join('')}</div>`;
+  abrirPainel(`<h3>${origem === 'link' ? 'Chegou uma lista para você' : `Encontrei ${plural(n - opcionais, 'item', 'itens')}${opcionais ? ` e ${plural(opcionais, 'opcional', 'opcionais')}` : ''}`}</h3>
     ${meta ? `<p class="tag-lista">${iconeTipo(tipo)}<b>${esc(meta.nome)}</b></p>` : ''}
     ${conferir
       ? `<p>Confira o que foi lido. Toque para tirar o que saiu errado; o resto você ajusta depois na lista.</p>
-    <div class="chips modelo">${novos.map((i, k) => `<button type="button" class="chip escolha" data-k="${k}" aria-pressed="true">${esc(i.nome)}${i.qtd != null ? ` <span class="cinza">${formatarQtd(i)}</span>` : ''}${i.obs ? ` <span class="cinza">(${esc(i.obs)})</span>` : ''}</button>`).join('')}</div>`
+    ${chips}`
       : `<p><b>${plural(n, 'item', 'itens')}:</b> ${nomes}.</p>`}
     ${atualVazia
       ? '<button class="btn primario grande" id="rAqui" type="button">Usar esta lista</button>'
-      : conferir
+      : conferir && !daEscola
         ? `<button class="btn primario grande" id="rJuntar" type="button">Pôr em ${esc(lista.nome)}</button>
     <div class="fileira">
       <button class="btn" id="rNova" type="button">Lista nova</button>
@@ -1449,6 +1462,7 @@ function painelRecebida(novos, origem, meta) {
     acoes.forEach((b) => { b.disabled = !k; });
     if ($('rJuntar') && conferir) $('rJuntar').textContent = k ? `Pôr ${plural(k, 'item', 'itens')} em ${lista.nome}` : 'Escolha pelo menos um item';
     if ($('rAqui') && conferir) $('rAqui').textContent = k ? `Usar ${plural(k, 'item', 'itens')}` : 'Escolha pelo menos um item';
+    if ($('rNova') && daEscola) $('rNova').textContent = k ? `Criar ${nomeNovo} com ${plural(k, 'item', 'itens')}` : 'Escolha pelo menos um item';
   };
   painel.querySelectorAll('[data-k]').forEach((b) => {
     b.onclick = () => {
@@ -1618,6 +1632,11 @@ function painelImportar(dica = '') {
     <p>${dica ? esc(dica) : 'Cole o link ou o texto que você recebeu, da lista ou do retorno da compra. Também serve uma lista simples, um item por linha ou separada por vírgula.'}</p>
     <textarea id="iTexto" placeholder="Cole aqui"></textarea>
     <button class="btn primario grande" id="iLer" type="button">Continuar</button>
+    <div class="ia-foto">
+      <button class="btn grande" id="iEscola" type="button">${iconeTipo('escolar')}<span>Lista de material da escola</span></button>
+      <input type="file" id="iEscolaArquivo" accept="application/pdf,.pdf,image/*" hidden>
+      <p class="cinza ia-nota">O PDF (ou a foto) que a escola mandou. ${lerConfigIA() ? 'A IA (teste) organiza por categoria e separa o que é opcional; você confere antes de entrar.' : 'Com a IA ligada (Ajustes → IA), ela organiza por categoria e separa o que é opcional.'}</p>
+    </div>
     ${lerConfigIA() ? `<div class="ia-foto">
       <button class="btn grande" id="iFoto" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Tirar foto da lista</span></button>
       <button class="btn discreto galeria-bt" id="iGaleria" type="button">ou escolher da galeria</button>
@@ -1628,6 +1647,12 @@ function painelImportar(dica = '') {
     <button class="btn discreto" data-fechar type="button">Fechar</button>`);
   $('iLer').onclick = async () => {
     if (!(await receber($('iTexto').value, 'texto'))) aviso('Nenhum item encontrado');
+  };
+  $('iEscola').onclick = () => $('iEscolaArquivo').click();
+  $('iEscolaArquivo').onchange = () => {
+    const arquivo = $('iEscolaArquivo').files?.[0];
+    $('iEscolaArquivo').value = '';
+    if (arquivo) lerListaDaEscola(arquivo, $('iEscola'));
   };
   if ($('iFoto')) {
     // Câmera direto (o seletor do Android às vezes só mostra a galeria) ou galeria.
@@ -1659,6 +1684,56 @@ function painelImportar(dica = '') {
     };
     $('iCamera').onchange = () => lerFotoDaLista($('iCamera'));
     $('iArquivo').onchange = () => lerFotoDaLista($('iArquivo'));
+  }
+}
+
+/**
+ * Lista de material da escola: PDF (lido no aparelho) ou foto. Com a IA, ela
+ * organiza por categoria e marca o opcional; sem a IA, o texto do PDF passa
+ * pelo leitor de sempre. A pessoa confere e cria uma lista nova do tipo Escola.
+ */
+async function lerListaDaEscola(arquivo, bt) {
+  const cfg = lerConfigIA();
+  const ehPdf = arquivo.type === 'application/pdf' || /\.pdf$/i.test(arquivo.name || '');
+  if (!ehPdf && !cfg) { aviso('Para ler foto, ligue a IA em Ajustes → IA'); return; }
+  const rotulo = bt.querySelector('span');
+  const original = rotulo.textContent;
+  const mostrar = (t) => { if (bt.isConnected) rotulo.textContent = t; };
+  bt.disabled = true; bt.classList.add('lendo');
+  let paciencia = null;
+  try {
+    let texto = '', imagens = [];
+    if (ehPdf) {
+      mostrar('Abrindo o PDF…');
+      ({ texto, imagens } = await (await import('./pdf.js')).lerPdf(arquivo));
+    } else {
+      imagens = [await prepararFoto(arquivo)];
+    }
+    if (!texto && !imagens.length) { aviso('Não achei texto nesse PDF'); return; }
+    if (!texto && !cfg) { aviso('Esse PDF é uma imagem: ligue a IA em Ajustes → IA para ler'); return; }
+    const nome = nomeDaListaEscolar(texto);
+    let novos;
+    if (cfg) {
+      mostrar('A IA está organizando a lista…');
+      paciencia = setTimeout(() => mostrar('Ainda organizando… lista grande demora um pouco'), 20000);
+      const partes = [];
+      if (texto) partes.push(await organizarListaEscolar(cfg, { texto }, CATEGORIAS_ESCOLARES));
+      for (let k = 0; k < imagens.length; k++) {
+        if (imagens.length > 1) mostrar(`Lendo a página ${k + 1} de ${imagens.length}…`);
+        partes.push(await organizarListaEscolar(cfg, { imagem: imagens[k] }, CATEGORIAS_ESCOLARES));
+      }
+      novos = lerListaEscolar(partes.join('\n'));
+    } else {
+      novos = lerTexto(textoDoPdfParaLista(texto)).map((i) => ({ ...i, cat: categoriaNoTipo(i.nome, i.cat, 'escolar') }));
+    }
+    if (!novos.length) { aviso('Não achei uma lista de material nesse arquivo'); return; }
+    painelRecebida(novos, 'escola', { nome, tipo: 'escolar' });
+    if (cfg && ultimaLeitura) aviso(`Organizado em ${ultimaLeitura.segundos} s por ${ultimaLeitura.modelo}`);
+  } catch (e) {
+    aviso(e.message || 'Não consegui ler o arquivo');
+  } finally {
+    clearTimeout(paciencia);
+    if (bt.isConnected) { bt.disabled = false; bt.classList.remove('lendo'); rotulo.textContent = original; }
   }
 }
 

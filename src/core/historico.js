@@ -8,7 +8,7 @@
  * Funções puras: quem chama decide quando guardar.
  */
 
-import { nomeValido, normalizar } from './categorias.js';
+import { nomeValido, normalizar, categoriaNoTipo } from './categorias.js';
 import { sugerirDoCatalogo, CATALOGO } from './catalogo.js';
 
 /** Registra itens que entraram na lista. `contar` = false só atualiza a quantidade. */
@@ -74,11 +74,13 @@ export function deSempre(historico, itensAtuais, limite = 12, categorias = null)
  * Grade de uma categoria: primeiro o que a pessoa já comprou nela (mais
  * vezes primeiro), depois o catálogo na ordem de sempre. Sem repetir.
  */
-export function gradeDaCategoria(historico, cat, limite = 24) {
-  const proprias = Object.values(historico).filter((h) => h.cat === cat && nomeValido(h.nome)).sort((a, b) => b.vezes - a.vezes || b.ultima - a.ultima);
+export function gradeDaCategoria(historico, cat, limite = 24, tipo = null) {
+  // Na lista de escola, a caneta do catálogo (Papelaria) aparece em "Escrita e desenho".
+  const daCat = (c) => (tipo ? categoriaNoTipo(c.nome, c.cat, tipo) : c.cat) === cat;
+  const proprias = Object.values(historico).filter((h) => daCat(h) && nomeValido(h.nome)).sort((a, b) => b.vezes - a.vezes || b.ultima - a.ultima);
   const vistos = new Set();
   const resultado = [];
-  for (const s of [...proprias, ...CATALOGO.filter((c) => c.cat === cat)]) {
+  for (const s of [...proprias, ...CATALOGO.filter(daCat)]) {
     const chave = normalizar(s.nome);
     if (vistos.has(chave)) continue;
     vistos.add(chave);

@@ -25,6 +25,13 @@ const BRUTO = {
   'Pet': 'Ração/kg Ração de gato/kg Ração de cachorro/kg Sachê Petisco/pct Areia de gato/pct Areia sanitária/pct Granulado higiênico/pct Tapete higiênico/pct Antipulgas Vermífugo Coleira Shampoo pet Brinquedo pet Comedouro Bebedouro Alpiste/pct Ração de peixe/pct Ração de pássaro/pct',
   'Bebê': 'Fralda/pct Fralda infantil/pct Fralda de pano/pct Pomada para assadura Cereal infantil Papinha Fórmula infantil Leite infantil Mamadeira Chupeta Bico de mamadeira Shampoo infantil Sabonete infantil Colônia infantil Talco infantil Óleo infantil Babador Escova infantil Creme dental infantil Repelente infantil Absorvente de seios/cx',
   'Papelaria': 'Caneta Lápis Borracha Apontador Caderno Caderno de desenho Cola bastão Tesoura Régua Papel sulfite/pct Marca-texto Corretivo Grampeador Grampo/cx Clipe/cx Pasta de arquivo Envelope/pct Bloco adesivo Fichário Estojo Lápis de cor/cx Giz de cera/cx Massinha/cx Cartolina Papel crepom Tinta guache/cx Calculadora Agenda',
+  'Cadernos e papéis': 'Caderno brochura Caderno universitário Caderno de caligrafia Caderno quadriculado Papel ofício/pct Papel colorido/pct Papel cartão/pct Papel kraft Papel seda Papel camurça Papel color set Papel vegetal Bloco de desenho Pasta com elástico Pasta catálogo Plástico para plastificação Etiqueta escolar/pct',
+  'Escrita e desenho': 'Lápis grafite/cx Lápis preto Caneta esferográfica Caneta hidrocor/cx Lápis hidrocor/cx Canetinha/cx Giz de lousa/cx Borracha branca Apontador com depósito Régua de 30 cm Marcador permanente Pincel atômico',
+  'Colas, fitas e tesouras': 'Cola branca Cola colorida/cx Cola glitter/cx Cola de isopor Cola de silicone Bastão de cola quente/pct Fita colorida Velcro Tesoura sem ponta',
+  'Arte e artesanato': 'Massinha de modelar/cx Massa de EVA/pct Folha de EVA Argila Tinta acrílica Tinta para tecido Tinta guache em bastão/cx Pincel chato Rolinho de pintura Esponja de pintura Glitter/pct Lantejoula/pct Pompom/pct Olhinho móvel/pct Palito de picolé/pct Feltro Tecido TNT Tecido de chita Novelo de lã Barbante Fio de nylon Folha de isopor Tela para pintura Pegador de madeira/pct Algodão colorido/pct Fita de cetim',
+  'Livros e apostilas': 'Livro Livro paradidático Apostila Dicionário Gibi',
+  'Jogos e brinquedos': 'Jogo pedagógico Bambolê Bola Quebra-cabeça Dominó Jogo da memória Brinquedo',
+  'Uso pessoal': 'Mochila Lancheira Garrafinha Squeeze Toalha de banho Toalha de rosto Lençol Travesseiro Uniforme Avental Copinho Muda de roupa',
   'Utilidades': 'Papel alumínio Papel filme Papel manteiga Papel amanteigado Guardanapo/pct Copo descartável/pct Prato descartável/pct Pilha/pct Lâmpada Fósforo/cx Vela/pct Saco plástico/pct Carvão/pct Gás Filtro de café/cx Coador Pano de copa Saco zip/pct Pote plástico Marmita descartável/pct Canudo/pct Palito de dente/cx Palito de churrasco/pct Espeto/pct Isqueiro Lanterna Bateria Carregador Sacola retornável Fita adesiva Elástico/pct Acendedor Saco de gelo/pct',
 };
 
@@ -43,7 +50,10 @@ export const CATALOGO = Object.entries(BRUTO).flatMap(([cat, texto]) =>
   })
 );
 
-const POR_CHAVE = new Map(CATALOGO.map((c) => [c.chave, c]));
+// Os itens de escola vêm por último e não tomam o lugar de um nome que já existia.
+const ESCOLARES = new Set(['Cadernos e papéis', 'Escrita e desenho', 'Colas, fitas e tesouras', 'Arte e artesanato', 'Livros e apostilas', 'Jogos e brinquedos', 'Uso pessoal']);
+const POR_CHAVE = new Map();
+for (const c of CATALOGO) if (!ESCOLARES.has(c.cat) || !POR_CHAVE.has(c.chave)) POR_CHAVE.set(c.chave, c);
 
 /**
  * Outros nomes para o mesmo produto: viram o nome do catálogo

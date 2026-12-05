@@ -163,16 +163,16 @@ li.faltou .caixa { border-style: dashed; }
 .tudo .btn { margin-top: 12px; }
 
 /* Fase 6: várias listas */
-:root { --tipo-mercado: #2f7d4f; --tipo-farmacia: #2e6ab0; --tipo-casa: #a8521a; --tipo-festa: #7a4fb0; --tipo-outros: #56605a; }
+:root { --tipo-mercado: #2f7d4f; --tipo-farmacia: #2e6ab0; --tipo-casa: #a8521a; --tipo-festa: #7a4fb0; --tipo-escolar: #b0791a; --tipo-outros: #56605a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) { --tipo-mercado: #5cc488; --tipo-farmacia: #7faee8; --tipo-casa: #f0a866; --tipo-festa: #b79be6; --tipo-outros: #a3afa8; }
+  :root:not([data-tema="claro"]) { --tipo-mercado: #5cc488; --tipo-farmacia: #7faee8; --tipo-casa: #f0a866; --tipo-festa: #b79be6; --tipo-escolar: #e8bb5f; --tipo-outros: #a3afa8; }
 }
-:root[data-tema="escuro"] { --tipo-mercado: #5cc488; --tipo-farmacia: #7faee8; --tipo-casa: #f0a866; --tipo-festa: #b79be6; --tipo-outros: #a3afa8; }
+:root[data-tema="escuro"] { --tipo-mercado: #5cc488; --tipo-farmacia: #7faee8; --tipo-casa: #f0a866; --tipo-festa: #b79be6; --tipo-escolar: #e8bb5f; --tipo-outros: #a3afa8; }
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .marca { font-size: 1.6rem; }
 .icone-tipo { flex: none; width: 22px; height: 22px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tipo-mercado { stroke: var(--tipo-mercado); } .tipo-farmacia { stroke: var(--tipo-farmacia); } .tipo-casa { stroke: var(--tipo-casa); }
-.tipo-festa { stroke: var(--tipo-festa); } .tipo-outros { stroke: var(--tipo-outros); }
+.tipo-festa { stroke: var(--tipo-festa); } .tipo-escolar { stroke: var(--tipo-escolar); } .tipo-outros { stroke: var(--tipo-outros); }
 .lista-atual {
   display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 60%; min-height: 44px; padding: 0 10px 0 12px;
   border-radius: 99px; border: 1px solid var(--linha-forte); background: var(--superficie); color: var(--texto);
@@ -191,7 +191,7 @@ li.faltou .caixa { border-style: dashed; }
 .lista-linha.atual { background: var(--destaque-leve); }
 .lista-linha .aberta { font-size: .8rem; font-weight: 700; color: var(--destaque-forte); }
 .lista-linha .valor { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tipos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tipos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .tipo { display: grid; justify-items: center; gap: 4px; padding: 10px 2px; border-radius: 12px; border: 1px solid var(--linha-forte); background: var(--superficie); font-size: .8rem; font-weight: 700; cursor: pointer; }
 .tipo input { position: absolute; opacity: 0; pointer-events: none; }
 .tipo:has(input:checked) { border: 2px solid var(--destaque); background: var(--destaque-leve); }
@@ -639,3 +639,6 @@ li.item { scroll-margin-bottom: 96px; }
 .aviso-corredores b { color: var(--destaque-forte); }
 
 .galeria-bt { min-height: 40px; font-size: .9rem; margin-top: -2px; }
+
+/* Lista da escola: o opcional fica separado, abaixo do resto. */
+.painel .sub.opcionais { margin-top: 18px; }

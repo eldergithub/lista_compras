@@ -97,3 +97,17 @@ export async function acharCorredores(cfg, corredores, itens) {
   const { texto } = await chamar(cfg, { tarefa: 'itens-corredores', corredores, itens }, 60000);
   return texto || '';
 }
+
+/**
+ * Organiza a lista de material da escola (texto do PDF ou foto da página):
+ * devolve o texto por categoria, com "[opcional]" no que a escola não exige.
+ */
+export async function organizarListaEscolar(cfg, { texto, imagem }, categorias) {
+  const corpo = { tarefa: 'lista-escolar', categorias };
+  if (texto) corpo.texto = String(texto).slice(0, 15000);
+  else corpo.imagem = imagem;
+  const inicio = Date.now();
+  const { texto: saida, modelo } = await chamar(cfg, corpo, 170000);
+  ultimaLeitura = { modelo: String(modelo || '').split('/').pop().replace(/:free$/, ''), segundos: Math.round((Date.now() - inicio) / 1000) };
+  return /^\s*NENHUM\s*$/i.test(saida || '') ? '' : (saida || '');
+}

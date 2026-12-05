@@ -52,6 +52,8 @@ const arquivos = listar(DIST)
   .map((caminho) => relative(DIST, caminho).split('\\').join('/'))
   .filter((rel) => !IGNORADOS.has(rel))
   .filter((rel) => !EXTENSOES_IGNORADAS.some((ext) => rel.endsWith(ext)))
+  // O leitor de PDF (pdf.js, ~2 MB) só baixa quando a pessoa usa: não vai para o cache de todo mundo.
+  .filter((rel) => !/^assets\/pdf/.test(rel))
   .sort();
 
 if (arquivos.length === 0) {

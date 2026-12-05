@@ -55,6 +55,7 @@ const UNIDADE = {
   cx: 'cx', caixa: 'cx', caixas: 'cx', caixinha: 'cx', caixinhas: 'cx',
   pct: 'pct', pc: 'pct', pacote: 'pct', pacotes: 'pct', pacotinho: 'pct',
   dz: 'dz', duzia: 'dz', duzias: 'dz',
+  m: 'm', metro: 'm', metros: 'm', mt: 'm', mts: 'm',
 };
 const ehNumero = (p) => /^\d+(?:[.,]\d+)?$/.test(p) || p in NUMEROS || MEIO.has(p);
 
