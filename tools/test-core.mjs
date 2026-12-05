@@ -27,6 +27,9 @@ import { trechoNovo, juntarOuvidos, textoDaSessao, limparFala, separarPendente }
 import { alternarObs, temObs, sugestoesDeObs } from '../src/core/observacoes.js';
 
 import { aprenderDaIA, semCorredor, corredoresParaIA, criarMercado, lerCorredores, juntarCorredores, corredorDoItem, aprender, tirarCorredor, ordenarPorCorredor, SEM_CORREDOR, normalizar } from '../src/core/mercados.js';
+import { lerListaEscolar, nomeDaListaEscolar, textoDoPdfParaLista } from '../src/core/escolar.js';
+import { textoDasPaginas } from '../src/core/pdftexto.js';
+import { categoriaNoTipo, adivinharEscolar, CATEGORIAS_ESCOLARES } from '../src/core/categorias.js';
 import { criarPronta, guardarPronta, existePronta, apagarPronta, renomearPronta, prontasPara, itensDaPronta, marcarUso } from '../src/core/prontas.js';
 
 let passou = 0, falhou = 0;
@@ -469,6 +472,63 @@ NENHUM | |`, cats);
   ok(corredoresParaIA(mm)[0].placa.includes('laticínios'), 'manda o que a placa diz para a IA');
   const r = aprenderDaIA(mm, '- Picanha | ?\nRequeijão | corredor 4\nInventado | Corredor 4\nSabonete | Corredor 99', ['Picanha', 'Requeijão', 'Sabonete']);
   ok(r.achados === 1 && corredorDoItem(r.mercado, criarItem('requeijao', 'Outros')).nome === 'Corredor 4', 'aprende só item pedido em corredor que existe');
+}
+
+// Material escolar
+{
+  ok(categoriaNoTipo('Caneta', 'Papelaria', 'escolar') === 'Escrita e desenho', 'escola: caneta vira escrita');
+  ok(categoriaNoTipo('Caneta', 'Papelaria', 'mercado') === 'Papelaria', 'mercado: caneta continua papelaria');
+  ok(adivinharEscolar('Folha de EVA') === 'Arte e artesanato', 'folha de EVA é arte');
+  ok(adivinharEscolar('Cola de isopor') === 'Colas, fitas e tesouras', 'cola de isopor é cola');
+  ok(adivinharEscolar('Caixa de lápis hidrocor') === 'Escrita e desenho', 'caixa de lápis é escrita');
+  ok(adivinharEscolar('Livros paradidáticos') === 'Livros e apostilas', 'paradidático é livro');
+  ok(categoriaNoTipo('Shampoo', 'Higiene', 'escolar') === 'Higiene', 'escola: higiene continua higiene');
+  ok(procurarNoCatalogo('Tesoura').cat === 'Papelaria', 'catálogo escolar não muda o que já existia');
+  ok(procurarNoCatalogo('Massinha de modelar').cat === 'Arte e artesanato', 'catálogo escolar: massinha');
+  ok(CATEGORIAS_ESCOLARES.every((c) => CATEGORIAS.includes(c)), 'categorias escolares existem');
+  ok(CATEGORIAS.indexOf('Papelaria') === 17, 'categorias novas entram no fim (links antigos)');
+  ok(TIPOS.escolar && CATEGORIAS_POR_TIPO.escolar.length, 'tipo Escola');
+  const m = lerEntrada('2 metros de feltro');
+  ok(m[0].qtd === 2 && m[0].un === 'm', 'metro é unidade');
+  ok(nomeDaListaEscolar('LISTA DE MATERIAIS DO INFANTIL II – 2026') === 'Material Infantil II 2026', 'nome da lista pelo título');
+  ok(nomeDaListaEscolar('') === 'Material escolar', 'sem título: Material escolar');
+  const lidos = lerListaEscolar(`*Arte e artesanato*
+- Tinta guache — 4 un (tubo grande; amarelo, azul, vermelho e verde)
+- Feltro — 2 m
+- Papel kraft — 4 un (40 kg)
+*Livros e apostilas*
+- Livros paradidáticos — 3 un (temas do cotidiano infantil)
+- [opcional] O monstro das cores (Anna Llenas; sugestão, escolher 3)
+*Uso pessoal*
+- [opcional] Mamadeira (se a criança ainda usar)`);
+  ok(lidos.length === 6, 'lista escolar: 6 itens');
+  ok(lerListaEscolar('*Livros e apostilas*\n- [opcional] Um balão flutua até a lua (Becky Davies)')[0].nome === 'Um balão flutua até a lua', 'título de livro não vira quantidade');
+  const semIA = lerTexto(textoDoPdfParaLista('INDIVIDUAL\n- 04 folhas de papel crepom (amarelo,\nazul e verde)\n- 04 papel kraft 40kg\n- O2 pacotes de papel cartão'));
+  ok(igual(semIA.map((i) => [i.qtd, i.un]), [[4, 'un'], [4, 'un'], [2, 'pct']]) && semIA[1].obs === '40kg', 'sem IA: junta linhas, gramatura na observação');
+  ok(lidos.filter((i) => i.opcional).map((i) => i.nome).join('|') === 'O monstro das cores|Mamadeira', 'opcionais marcados');
+  ok(lidos[0].qtd === 4 && lidos[0].obs.includes('amarelo'), 'quantidade e cores');
+  ok(lidos[2].cat === 'Arte e artesanato' && lidos[2].obs === '40 kg', 'categoria da IA vale; gramatura na observação');
+  ok(lerListaEscolar('- Lápis de cor — 1 cx')[0].cat === 'Escrita e desenho', 'sem cabeçalho: categoria da escola pelo nome');
+  ok(lidos[3].cat === 'Livros e apostilas' && lidos[3].qtd === 3, 'livros');
+  // PDF em duas colunas: lê uma coluna inteira e depois a outra.
+  const it = (x, y, str) => ({ x, y, w: str.length * 5, str });
+  const pagina = { largura: 600, itens: [
+    it(190, 800, 'LISTA DE MATERIAIS DO INFANTIL II'), it(400, 800, '– 2026'),
+    it(75, 760, '-'), it(93, 760, '01 tesoura sem ponta'), it(330, 760, '- Tinta guache em bastão'),
+    it(75, 745, '-'), it(93, 745, '04 folhas de papel crepom (amarelo,'), it(330, 745, '- 01 argila'),
+    it(93, 732, 'azul, vermelho e verde)'), it(330, 732, '- 03 livros paradidáticos'),
+    it(75, 719, '-'), it(93, 719, '02 metros de feltro'), it(330, 719, 'SUGESTÕES (ESCOLHER 3)'),
+  ] };
+  ok(textoDasPaginas([pagina]) === `LISTA DE MATERIAIS DO INFANTIL II – 2026
+- 01 tesoura sem ponta
+- 04 folhas de papel crepom (amarelo,
+azul, vermelho e verde)
+- 02 metros de feltro
+
+- Tinta guache em bastão
+- 01 argila
+- 03 livros paradidáticos
+SUGESTÕES (ESCOLHER 3)`, 'PDF em duas colunas');
 }
 
 console.log(`\n${passou} verificações passaram, ${falhou} falharam.`);

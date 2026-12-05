@@ -6,6 +6,7 @@
 
 import { lerEntrada } from './texto.js';
 import { criarItem } from './lista.js';
+import { categoriaNoTipo } from './categorias.js';
 
 export const MODELOS = [
   { id: 'mes', nome: 'Compra do mês', tipo: 'mercado', descricao: 'Mercearia, limpeza e higiene que acabam todo mês',
@@ -24,6 +25,8 @@ export const MODELOS = [
     itens: 'lâmpada led, fita isolante, fita crepe, parafuso, bucha, cola, silicone, veda-rosca, lixa, pincel, tomada, extensão' },
   { id: 'aniversario', nome: 'Aniversário', tipo: 'festa', descricao: 'Decoração, mesa e comes e bebes',
     itens: 'balão, vela de aniversário, chapeuzinho, forminha, topo de bolo, guardanapo de festa, copo descartável, prato descartável, salgadinho, docinho, bolo, refrigerante, suco, gelo' },
+  { id: 'escolar', nome: 'Material escolar', tipo: 'escolar', descricao: 'O básico da volta às aulas',
+    itens: 'caderno universitário, caderno de desenho, lápis grafite, borracha, apontador com depósito, régua, lápis de cor, canetinha, giz de cera, cola branca, cola bastão, tesoura sem ponta, papel ofício, massinha de modelar, tinta guache, pincel, estojo, mochila, lancheira, garrafinha' },
   { id: 'viagem', nome: 'Viagem', tipo: 'outros', descricao: 'Higiene e farmácia de mala',
     itens: 'escova de dente, pasta de dente, fio dental, shampoo, condicionador, desodorante, protetor solar, repelente, aparelho de barbear, lenço umedecido, dipirona, curativo' },
 ];
@@ -32,4 +35,4 @@ export const MODELOS = [
 export const modelosPara = (tipo) => [...MODELOS.filter((m) => m.tipo === tipo), ...MODELOS.filter((m) => m.tipo !== tipo)];
 
 /** Os itens de um modelo, já com categoria e unidade. */
-export const itensDoModelo = (modelo) => lerEntrada(modelo.itens).map((l) => criarItem(l.nome, l.cat, l.qtd, l.un));
+export const itensDoModelo = (modelo) => lerEntrada(modelo.itens).map((l) => criarItem(l.nome, categoriaNoTipo(l.nome, l.cat, modelo.tipo), l.qtd, l.un));

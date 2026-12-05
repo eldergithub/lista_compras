@@ -11,11 +11,17 @@ export const CATEGORIAS = [
   'Mercearia', 'Bebidas', 'Limpeza', 'Higiene', 'Utilidades', 'Outros',
   'Farmácia', 'Material e ferramentas', 'Festa',
   'Congelados', 'Doces e lanches', 'Pet', 'Bebê', 'Papelaria',
+  'Cadernos e papéis', 'Escrita e desenho', 'Colas, fitas e tesouras', 'Arte e artesanato',
+  'Livros e apostilas', 'Jogos e brinquedos', 'Uso pessoal',
 ];
+
+/** Categorias da lista de material escolar (também a ordem em que a IA organiza). */
+export const CATEGORIAS_ESCOLARES = ['Livros e apostilas', 'Cadernos e papéis', 'Escrita e desenho', 'Colas, fitas e tesouras', 'Arte e artesanato', 'Jogos e brinquedos', 'Higiene', 'Bebê', 'Uso pessoal'];
 
 export const ORDEM_NA_TELA = [
   'Hortifrúti', 'Açougue', 'Padaria', 'Frios e laticínios', 'Mercearia', 'Doces e lanches', 'Bebidas', 'Congelados',
-  'Limpeza', 'Higiene', 'Bebê', 'Pet', 'Farmácia', 'Papelaria', 'Material e ferramentas', 'Festa', 'Utilidades', 'Outros',
+  'Livros e apostilas', 'Cadernos e papéis', 'Escrita e desenho', 'Colas, fitas e tesouras', 'Arte e artesanato', 'Jogos e brinquedos',
+  'Limpeza', 'Higiene', 'Bebê', 'Uso pessoal', 'Pet', 'Farmácia', 'Papelaria', 'Material e ferramentas', 'Festa', 'Utilidades', 'Outros',
 ];
 
 /** Categorias da grade de sugestões, por tipo de lista (a primeira abre selecionada). */
@@ -24,6 +30,7 @@ export const CATEGORIAS_POR_TIPO = {
   farmacia: ['Farmácia', 'Higiene', 'Bebê'],
   casa: ['Limpeza', 'Material e ferramentas', 'Utilidades', 'Papelaria'],
   festa: ['Festa', 'Doces e lanches', 'Bebidas', 'Mercearia', 'Utilidades'],
+  escolar: CATEGORIAS_ESCOLARES,
   outros: ['Hortifrúti', 'Mercearia', 'Limpeza', 'Higiene', 'Farmácia', 'Bebê', 'Pet', 'Papelaria', 'Material e ferramentas', 'Festa', 'Utilidades'],
 };
 
@@ -33,10 +40,11 @@ export const TIPOS = {
   farmacia: { nome: 'Farmácia' },
   casa: { nome: 'Casa' },
   festa: { nome: 'Festa' },
+  escolar: { nome: 'Escola' },
   outros: { nome: 'Outros' },
 };
 
-export const UNIDADES = ['un', 'kg', 'g', 'L', 'cx', 'pct'];
+export const UNIDADES = ['un', 'kg', 'g', 'L', 'cx', 'pct', 'm'];
 
 /** Passo dos botões − e +. O que não está aqui anda de 1 em 1. */
 export const PASSO = { kg: 0.5, g: 100 };
@@ -95,4 +103,44 @@ const NAO_E_ITEM = new Set(['um', 'uma', 'dois', 'duas', 'e', 'de', 'do', 'da', 
 export function nomeValido(nome) {
   const n = normalizar(nome || '').trim();
   return /[a-z]{2}/.test(n) && !NAO_E_ITEM.has(n);
+}
+
+// ---------------------------------------------------------------- material escolar
+
+/**
+ * Palavras que indicam cada categoria escolar. Numa lista de escola, "caneta"
+ * não é Papelaria nem "tinta" é Material e ferramentas: categoriaNoTipo
+ * troca a categoria geral pela da escola.
+ */
+const PALAVRAS_ESCOLARES = {
+  'Livros e apostilas': 'livro livros apostila apostilas dicionario paradidatico paradidaticos gibi gibis',
+  'Jogos e brinquedos': 'jogo jogos brinquedo brinquedos bambole bola quebra-cabeca domino',
+  'Cadernos e papéis': 'caderno cadernos papel papeis folha folhas sulfite oficio cartolina cartolinas kraft crepom cartao seda celofane bloco agenda fichario envelope envelopes pasta pastas polaseal plastificacao etiqueta etiquetas',
+  'Escrita e desenho': 'lapis lapiseira caneta canetas canetinha canetinhas borracha borrachas apontador apontadores regua giz hidrocor marcador marca-texto corretivo estojo grafite',
+  'Colas, fitas e tesouras': 'cola colas durex fita fitas adesivo adesiva velcro tesoura tesouras grampeador grampo grampos clipe clipes',
+  'Arte e artesanato': 'tinta tintas guache pincel pinceis rolinho rolo massinha massinhas massa argila eva glitter gliter lantejoula lantejoulas pompom pompons feltro tnt tecido chita la novelo canudo canudos palito palitos isopor algodao esponja botao botoes barbante nylon lixa pegador pegadores prendedor pinca cetim tela micanga olhinho',
+  'Uso pessoal': 'toalha lencol travesseiro garrafa garrafinha copo copinho lancheira mochila uniforme mamadeira squeeze avental camiseta roupa',
+};
+const INDICE_ESCOLAR = Object.entries(PALAVRAS_ESCOLARES).map(([cat, t]) => [cat, new Set(t.split(' '))]);
+// Nomes em que a primeira coisa citada manda ("cola de isopor" é cola, não isopor).
+const FRASES_ESCOLARES = [[/^cola\b/, 'Colas, fitas e tesouras'], [/^tesoura/, 'Colas, fitas e tesouras'], [/^(lapis|caneta|canetinha|giz)\b/, 'Escrita e desenho'], [/^(livro|apostila)/, 'Livros e apostilas']];
+
+/** A categoria escolar de um nome, ou null. Vale a última palavra-chave: "folha de EVA" é arte, "caixa de lápis" é escrita. */
+export function adivinharEscolar(nome) {
+  const n = normalizar(nome).trim();
+  for (const [re, cat] of FRASES_ESCOLARES) if (re.test(n)) return cat;
+  const palavras = n.split(/[^a-z-]+/).filter(Boolean);
+  for (let k = palavras.length - 1; k >= 0; k--) {
+    const achou = INDICE_ESCOLAR.find(([, chaves]) => chaves.has(palavras[k]) || chaves.has(palavras[k].replace(/s$/, '')));
+    if (achou) return achou[0];
+  }
+  return null;
+}
+
+/** A categoria de um item para o tipo da lista: na de escola, troca a geral pela escolar. */
+export function categoriaNoTipo(nome, cat, tipo) {
+  if (tipo !== 'escolar' || CATEGORIAS_ESCOLARES.includes(cat)) return cat;
+  // Higiene e fralda continuam onde estão; Papelaria, Outros e cia. viram a categoria da escola.
+  if (cat === 'Higiene' || cat === 'Bebê') return cat;
+  return adivinharEscolar(nome) || cat;
 }

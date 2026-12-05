@@ -14,7 +14,7 @@ Marca e design system: tokens, símbolo, ícones e componentes no design system 
 - **Suas listas prontas:** ⋯ → Salvar como lista pronta guarda os itens (com quantidade e observação) para montar outra igual depois; aparecem em Listas prontas, com renomear e apagar.
 - **Observações:** ditas ou digitadas junto com o nome ("leite zero lactose", "café da marca X") ou tocadas nas sugestões de cada categoria, nos detalhes do item.
 - **Escolher por categoria:** grade de itens por categoria, conforme o tipo da lista; um toque põe na lista, outro toque aumenta a quantidade.
-- **Listas prontas:** compra do mês, feira, café da manhã, churrasco, farmácia de casa, limpeza, pequenos reparos, aniversário e viagem. Escolha uma, desmarque o que não precisa e adicione tudo de uma vez.
+- **Listas prontas:** compra do mês, feira, café da manhã, churrasco, farmácia de casa, limpeza, pequenos reparos, aniversário, material escolar e viagem. Escolha uma, desmarque o que não precisa e adicione tudo de uma vez.
 - **Sugestões:** completa o nome com o que você já comprou e um catálogo de ~280 itens, cada um com a unidade de costume (banana em dz, carne em kg, leite em cx).
 - **Itens de sempre** e **Repetir a última compra**, a partir do histórico guardado no aparelho.
 - **Detalhes do item:** toque no nome para mudar nome, observação (`maduras`, `marca X`), categoria e quantidade.
@@ -22,7 +22,7 @@ Marca e design system: tokens, símbolo, ícones e componentes no design system 
 - **Na hora da compra:** o que já foi pego desce para o fim e as categorias resolvidas vão para baixo. No botão **R$** de cada item: anotar quanto deu ou marcar **não tinha**. O total aparece no topo; toque nele para definir um **orçamento**. A tela não apaga enquanto houver itens para pegar. Ao terminar, o cartão do fim traz o retorno e a **próxima compra** num toque: **mesmos itens** (desmarcados), **só o que não tinha** ou **lista vazia**, com Desfazer. Com o teclado aberto, o menu de baixo some e o cabeçalho encolhe para sobrar espaço para a lista.
 - **Complemento:** quem ficou em casa toca em **Enviar → Mandar só o que é novo** (ou **Como complemento**). Quem já saiu com a lista abre o link e põe os itens direto na lista dela: entram com o selo **novo** no topo da categoria, o que já foi pego continua marcado, e item já pego que foi pedido de novo volta com "pediram mais". As cópias da mesma lista ficam ligadas pelo link; sem ligação, o app sugere a lista que está em compra. O texto "➕ Mais N itens para…" colado no Importar também funciona.
 - **Retorno da compra:** quem comprou toca em **Enviar → Enviar retorno** (ou no botão do fim da compra). Quem montou abre o link e vê o que foi comprado, o que não tinha, o que ficou e o total, e pode **fazer a próxima lista com o que faltou**.
-- **Várias listas:** toque no nome da lista no topo para trocar, criar (Mercado, Farmácia, Casa, Festa ou Outros), renomear ou apagar. O link leva o nome e o tipo; quem recebe pode abrir como lista nova, juntar ou substituir.
+- **Várias listas:** toque no nome da lista no topo para trocar, criar (Mercado, Farmácia, Casa, Festa, Escola ou Outros), renomear ou apagar. O link leva o nome e o tipo; quem recebe pode abrir como lista nova, juntar ou substituir.
 - **Compras anteriores:** cada compra concluída (e cada retorno recebido) fica registrada com o que foi pego, o que faltou e o total, com o gasto do mês. Dá para repetir uma compra ou pôr o que faltou na lista.
 - **Backup:** salva tudo num arquivo .json (compartilhável no celular) e restaura em outro aparelho.
 - **Enviar:** link com a lista dentro (WhatsApp, Telegram…), QR code ou texto.
@@ -50,6 +50,7 @@ Para ativar uma vez: Settings → Pages → Source: **GitHub Actions**.
 
 Funções com IA (precisam de internet e da IA ligada em **Ajustes → IA (teste)**):
 
+- **Importar → Lista de material da escola:** o PDF (ou a foto) que a escola mandou. O PDF é lido no próprio aparelho, coluna por coluna; a IA organiza por categoria (livros, cadernos e papéis, escrita, colas e fitas, arte, higiene…), junta as linhas quebradas, separa "shampoo, condicionador e sabonete" em três itens e marca o que é **opcional** (sugestões de livros, "se necessário", "só para quem almoça na escola"). Na conferência, o opcional vem desmarcado e fica num grupo à parte: só entra se você tocar. Vira uma lista nova do tipo **Escola**. Sem a IA, o texto do PDF passa pelo leitor de sempre.
 - **Importar → Ler de uma foto:** lista escrita à mão ou impressa vira itens, com conferência antes de entrar.
 - **Ditado → Arrumar com IA:** a IA relê o que foi falado, separa itens grudados e corrige o que o microfone entendeu errado.
 - **Supermercados → Fotografar placas dos corredores:** a IA lê as placas e monta o mapa do mercado.

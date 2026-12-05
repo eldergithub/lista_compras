@@ -9,7 +9,8 @@
  *
  * Tarefas: lista-foto (foto de lista), corredor-foto (placas de corredor),
  * lista-texto (o que foi ditado, para separar e corrigir os itens),
- * itens-corredores (em que corredor fica cada produto), ping (teste).
+ * itens-corredores (em que corredor fica cada produto),
+ * lista-escolar (lista de material da escola, do texto de um PDF ou de uma foto), ping (teste).
  *
  * Configuração no painel da Cloudflare (Settings → Variables and Secrets):
  *  - OPENROUTER_KEY   (Secret)  a chave sk-or-... do OpenRouter
@@ -66,6 +67,25 @@ Regras:
 - Ignore palavras que não são itens ("é", "também", "e mais", "anota aí", "vírgula", "próximo").
 - Não invente itens. Se não houver nenhum item, responda apenas: NENHUM`;
 
+const PROMPT_ESCOLAR = (categorias) => `Você organiza listas de material escolar de escolas brasileiras para a família comprar.
+Recebe o texto de um PDF (pode vir com linhas quebradas no meio do item) ou a foto da lista.
+Responda SOMENTE com a lista, agrupada por categoria, neste formato:
+*Categoria*
+- Nome — quantidade unidade (observação)
+Categorias: use só estas, nesta ordem, e só as que tiverem itens: ${categorias.join('; ')}
+Como montar cada item:
+1. Junte as linhas quebradas do mesmo item ("04 folhas de papel crepom (amarelo," + "azul, vermelho e verde)" é um item só).
+2. Nome curto, com letra maiúscula só no começo: "Tinta guache", "Papel crepom", "Cola de isopor", "Massinha de modelar".
+3. Quantidade e unidade: o número pedido ("04" vira 4). Unidades: un, cx, pct, m (metros), kg, g, L. "caixas" é cx, "pacotes" é pct, "metros" é m; folhas, tubos, rolos e o resto é un.
+4. Observação: o que ajuda a comprar certo — cores, tamanho, gramatura, número do pincel, marca ("tubo grande; amarelo, azul, vermelho e verde", "40 kg", "A4", "nº 14", "sem ponta"). Gramatura e tamanho NÃO são quantidade ("papel kraft 40kg" é quantidade 4, observação "40 kg").
+5. Item com várias coisas numa linha ("01 shampoo, condicionador e sabonete líquido") vira um item para cada coisa, com a mesma quantidade.
+6. Item que aparece repetido igual na lista: escreva uma vez só, com a observação "repetido na lista da escola".
+7. Apostila, kit ou livro vendido na escola: entra em Livros e apostilas, com observação "venda na escola" e o valor, se houver ("venda na escola; R$ 130,00").
+8. Livros de uma lista de sugestões ("SUGESTÕES (ESCOLHER 3)"): cada título é um item opcional, com o autor e a regra na observação ("Anna Llenas; sugestão, escolher 3"). O item que pede os livros ("03 livros paradidáticos") continua obrigatório.
+9. O que a escola pede só em alguns casos é opcional: "se necessário", "se a criança ainda fizer uso", "apenas para quem faz refeição na escola", "sugestão", "opcional", "facultativo". Escreva [opcional] logo depois do traço e ponha o motivo na observação: "- [opcional] Mamadeira (se a criança ainda usar)".
+10. Ignore cabeçalhos de seção (INDIVIDUAL, COLETIVO, SONINHO), avisos gerais, datas, nome da escola e telefones. Não invente itens nem quantidades.
+Se o texto não for uma lista de material, responda apenas: NENHUM`;
+
 export default {
   async fetch(req, env) {
     const origens = (env.ORIGENS || ORIGENS_PADRAO).split(',').map((s) => s.trim()).filter(Boolean);
@@ -97,6 +117,8 @@ export default {
     const imagemValida = typeof corpo?.imagem === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(corpo.imagem);
     const comImagem = (pedido) => [{ type: 'text', text: pedido }, { type: 'image_url', image_url: { url: corpo.imagem } }];
     let mensagens;
+    let maxTokens = 1500;
+    let tempoPorModelo = TEMPO_POR_MODELO;
     if (corpo?.tarefa === 'lista-foto' && imagemValida) {
       mensagens = [{ role: 'system', content: PROMPT_FOTO }, { role: 'user', content: comImagem('Transcreva a lista de compras desta foto.') }];
     } else if (corpo?.tarefa === 'corredor-foto' && imagemValida) {
@@ -110,6 +132,15 @@ export default {
       const itens = corpo.itens.slice(0, 150).map((i) => curto(i, 60)).filter(Boolean);
       if (!corredores.length || !itens.length) return responder({ erro: 'Pedido inválido.' }, 400);
       mensagens = [{ role: 'system', content: PROMPT_ITENS }, { role: 'user', content: `Corredores:\n${corredores.join('\n')}\n\nProdutos:\n${itens.join('\n')}` }];
+    } else if (corpo?.tarefa === 'lista-escolar' && Array.isArray(corpo.categorias) && ((typeof corpo.texto === 'string' && corpo.texto.trim() && corpo.texto.length <= 15000) || imagemValida)) {
+      const categorias = corpo.categorias.filter((c) => typeof c === 'string' && c.length <= 40).slice(0, 20);
+      if (!categorias.length) return responder({ erro: 'Pedido inválido.' }, 400);
+      mensagens = [{ role: 'system', content: PROMPT_ESCOLAR(categorias) }, {
+        role: 'user',
+        content: imagemValida ? comImagem('Organize a lista de material escolar desta foto.') : `Organize esta lista de material escolar:\n\n${corpo.texto}`,
+      }];
+      maxTokens = 4000;
+      tempoPorModelo = 75000; // lista longa: a resposta demora mais
     } else if (corpo?.tarefa === 'lista-texto' && typeof corpo.texto === 'string' && corpo.texto.trim() && corpo.texto.length <= 4000) {
       mensagens = [{ role: 'system', content: PROMPT_TEXTO }, { role: 'user', content: corpo.texto }];
     } else {
@@ -124,7 +155,7 @@ export default {
     const inicio = Date.now();
     const perguntar = async (modelo, semRaciocinio) => {
       const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), TEMPO_POR_MODELO);
+      const t = setTimeout(() => ctl.abort(), tempoPorModelo);
       try {
         return await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
@@ -138,7 +169,7 @@ export default {
           body: JSON.stringify({
             model: modelo,
             temperature: 0.1,
-            max_tokens: 1500,
+            max_tokens: maxTokens,
             // Ler uma lista não precisa de "pensar": sem raciocínio, a resposta vem muito mais rápido.
             ...(semRaciocinio ? { reasoning: { enabled: false } } : {}),
             messages: mensagens,
